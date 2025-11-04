@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>알맞은 과거형 찾기 미니 게임</title>
+    <style>
+        /* ------------------ 기본 스타일 설정 (Cute & Kitsch Design) ------------------ */
+        body {
+            font-family: 'Arial', sans-serif; /* 기본 폰트 */
+            background-color: #ffe0e6; /* 밝고 귀여운 분홍색 배경 */
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px; /* 게임 영역 최대 너비 */
+            background-color: #ffffff;
+            border: 5px solid #ff1493; /* 핫핑크 테두리 */
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 8px 8px 0px 0px #ff70a6; /* 키치한 픽셀 그림자 효과 */
+            text-align: center;
+        }
+
+        h1 {
+            color: #ff1493;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 0 #fff;
+            font-weight: 900;
+        }
+
+        /* ------------------ 점수판 및 버튼 스타일 (Pixel Border Look) ------------------ */
+        .header-stats {
+            display: flex;
+            /* 동사 표시 영역이 중앙으로 이동했으므로, 남은 두 박스를 넓게 배치 */
+            justify-content: space-around;
+            gap: 10px; 
+            margin-bottom: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .stat-box {
+            background-color: #fff0f5; /* 연한 핑크 배경 */
+            padding: 10px 15px;
+            border: 3px solid #ff1493;
+            border-radius: 8px;
+            /* 픽셀 보더 효과 (box-shadow 이용) */
+            box-shadow: 4px 4px 0px 0px #ff70a6, 
+                        -4px -4px 0px 0px #ff70a6,
+                        4px -4px 0px 0px #ff70a6,
+                        -4px 4px 0px 0px #ff70a6;
+            min-width: 100px;
+            flex-grow: 1; /* 남은 두 박스가 영역을 채우도록 함 */
+        }
+        
+        button {
+            background-color: #ff1493;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background-color 0.1s;
+            font-weight: bold;
+            letter-spacing: 1px;
+            /* 버튼 픽셀 보더 효과 */
+            border: 4px solid #cc0066; 
+            box-shadow: 5px 5px 0px 0px #ff70a6; 
+        }
+
+        button:hover {
+            background-color: #cc0066;
+            box-shadow: 3px 3px 0px 0px #ff70a6;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 1px 1px 0px 0px #ff70a6;
+        }
+
+        /* ------------------ 게임 영역 및 하트 스타일 ------------------ */
+        #game-area {
+            width: 100%;
+            height: 400px; /* 하트가 떨어지는 영역 고정 높이 */
+            background-color: #f7f7f7;
+            border: 4px dashed #ff70a6; /* 점선 테두리 */
+            border-radius: 10px;
+            margin: 20px 0;
+            position: relative;
+            overflow: hidden; /* 하트가 영역 밖으로 나가지 않도록 설정 */
+        }
+
+        .heart {
+            position: absolute;
+            top: -100px; /* 처음에는 화면 위에서 시작 */
+            width: 80px;
+            height: 80px;
+            font-size: 40px; /* 하트 이모지 크기 */
+            text-align: center;
+            cursor: pointer;
+            user-select: none;
+            line-height: 80px;
+            z-index: 10;
+        }
+
+        .heart-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 14px;
+            font-weight: bold;
+            color: #333; /* 텍스트 색상 */
+            width: 100%;
+        }
+
+        /* ------------------ 중앙 기본 동사 스타일 (추가) ------------------ */
+        #central-verb-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 5em; /* 크게 */
+            font-weight: 900;
+            color: rgba(255, 20, 147, 0.3); /* 핫핑크를 투명하게 */
+            text-shadow: 2px 2px 0 #fff;
+            z-index: 5; /* 하트보다 아래에 위치하도록 */
+            user-select: none;
+            pointer-events: none; /* 클릭 방지 */
+            transition: opacity 0.3s;
+        }
+
+        /* ------------------ 피드백 메시지 스타일 ------------------ */
+        #feedback-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            font-weight: 900;
+            color: #ff1493;
+            text-shadow: 4px 4px 0 #fff0f5;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            z-index: 100;
+            pointer-events: none; /* 클릭 이벤트 방지 */
+        }
+
+        /* ------------------ 게임 오버 메시지 스타일 ------------------ */
+        #result-message {
+            margin-top: 15px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #ff1493;
+        }
+
+        /* 모바일 반응형 디자인 */
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 2em;
+            }
+            .header-stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .stat-box {
+                width: 100%;
+            }
+            #game-area {
+                height: 300px;
+            }
+            .heart {
+                width: 60px;
+                height: 60px;
+                font-size: 30px;
+            }
+            .heart-text {
+                font-size: 12px;
+            }
+            #feedback-message {
+                font-size: 2em;
+            }
+            #central-verb-display {
+                font-size: 3em;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>알맞은 과거형 찾기</h1>
+        <p>게임 영역 중앙에 표시된 동사의 **정확한 과거형**이 쓰인 하트를 클릭하세요!</p>
+
+        <!-- 상단 게임 상태 표시 영역: 동사 표시를 중앙으로 옮김 -->
+        <div class="header-stats">
+            <div class="stat-box">남은 시간: <span id="time-left">35</span>초</div>
+            <div class="stat-box">현재 점수: <span id="score">0</span>점</div>
+        </div>
+
+        <!-- 하트가 떨어지는 게임 영역 -->
+        <div id="game-area">
+            <!-- 중앙 기본 동사 표시 (새로 추가) -->
+            <div id="central-verb-display">--</div> 
+            <!-- 피드백 메시지 -->
+            <div id="feedback-message"></div>
+        </div>
+
+        <!-- 하단 컨트롤 영역 -->
+        <button id="start-button">게임 시작</button>
+        <div id="result-message"></div>
+    </div>
+
+    <script>
+        // ------------------ 전역 변수 설정 ------------------
+        let score = 0; // 현재 점수
+        let timeLeft = 35; // 남은 시간 (초) - 25초에서 35초로 변경
+        let gameInterval; // 타이머 간격을 위한 변수
+        let animationFrameId; // 애니메이션 프레임 ID
+        let isGameRunning = false; // 게임 실행 상태
+        let correctPastTense = ''; // 현재 정답 과거형
+
+        // DOM 요소 캐시
+        const scoreElement = document.getElementById('score');
+        const timeLeftElement = document.getElementById('time-left');
+        // 현재 동사 표시 요소를 중앙 디스플레이로 변경
+        const currentVerbBaseElement = document.getElementById('central-verb-display'); 
+        const gameArea = document.getElementById('game-area');
+        const startButton = document.getElementById('start-button');
+        const resultMessage = document.getElementById('result-message');
+        const feedbackMessage = document.getElementById('feedback-message');
+
+        // 게임에 사용될 기본 동사와 그 과거형, 그리고 오답 예시
+        const verbData = [
+            { base: "eat", correct: "ate", wrong: ["eated", "eat", "etten"] },
+            { base: "go", correct: "went", wrong: ["goed", "goe", "wented"] },
+            { base: "see", correct: "saw", wrong: ["seed", "sew", "seen"] },
+            { base: "drink", correct: "drank", wrong: ["drinked", "drenk", "drunk"] },
+            { base: "write", correct: "wrote", wrong: ["writed", "writ", "wrate"] },
+            { base: "take", correct: "took", wrong: ["taked", "taken", "tak"] },
+            { base: "give", correct: "gave", wrong: ["gived", "given", "gev"] },
+            { base: "read", correct: "read", wrong: ["readed", "readded", "red"] }, 
+            { base: "come", correct: "came", wrong: ["comed", "comen", "cume"] },
+            { base: "know", correct: "knew", wrong: ["knowed", "knouted", "knowen"] }
+        ];
+
+        // ------------------ 게임 시작 및 종료 로직 ------------------
+
+        // 게임을 초기화하고 시작하는 함수
+        function startGame() {
+            if (isGameRunning) return; // 이미 실행 중이면 무시
+            
+            // 상태 초기화
+            score = 0;
+            timeLeft = 35; // 시간 초기화
+            isGameRunning = true;
+            scoreElement.textContent = score;
+            timeLeftElement.textContent = timeLeft;
+            resultMessage.textContent = '';
+            
+            // 기존 하트 모두 제거
+            gameArea.querySelectorAll('.heart').forEach(heart => heart.remove());
+
+            // UI 업데이트
+            startButton.textContent = '게임 중...';
+            startButton.disabled = true;
+            currentVerbBaseElement.textContent = '--'; // 시작 시 초기화
+
+            // 타이머 시작
+            gameInterval = setInterval(updateTimer, 1000);
+            
+            // 애니메이션 및 하트 생성 시작
+            animate();
+            startHeartGeneration();
+        }
+
+        // 타이머를 1초마다 업데이트하는 함수
+        function updateTimer() {
+            timeLeft--;
+            timeLeftElement.textContent = timeLeft;
+
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }
+
+        // 게임을 종료하는 함수
+        function endGame() {
+            isGameRunning = false;
+            clearInterval(gameInterval); // 타이머 중지
+            cancelAnimationFrame(animationFrameId); // 애니메이션 중지
+            
+            // 모든 하트의 클릭 이벤트 비활성화
+            gameArea.querySelectorAll('.heart').forEach(heart => heart.onclick = null);
+
+            // 중앙 동사 표시 초기화
+            currentVerbBaseElement.textContent = 'END';
+
+            // 결과 메시지 출력
+            resultMessage.textContent = `게임 종료! 최종 점수: ${score}점`;
+
+            // UI 업데이트
+            startButton.textContent = '다시 시작';
+            startButton.disabled = false;
+        }
+
+        // ------------------ 하트 생성 및 관리 로직 ------------------
+
+        // 하트를 주기적으로 생성하는 함수
+        function startHeartGeneration() {
+            const generateHeart = () => {
+                if (!isGameRunning) return;
+
+                createHeart();
+                // 1.0초에서 2.5초 사이의 랜덤 간격으로 하트 생성 (이전보다 느리게 조정)
+                const randomDelay = Math.random() * 1500 + 1000; 
+                setTimeout(generateHeart, randomDelay);
+            };
+            generateHeart();
+        }
+
+        // 새로운 하트 요소를 생성하는 함수
+        function createHeart() {
+            const verbSet = verbData[Math.floor(Math.random() * verbData.length)];
+            
+            // 현재 게임의 기본 동사 설정 (중앙에 표시)
+            currentVerbBaseElement.textContent = verbSet.base.toUpperCase();
+            correctPastTense = verbSet.correct;
+            
+            // 정답 또는 오답 선택 (50% 확률)
+            const isCorrect = Math.random() < 0.5;
+            let verbText;
+
+            if (isCorrect) {
+                verbText = verbSet.correct;
+            } else {
+                // 오답 중 하나를 랜덤으로 선택
+                const wrongOptions = verbSet.wrong;
+                verbText = wrongOptions[Math.floor(Math.random() * wrongOptions.length)];
+            }
+
+            // 하트 DOM 요소 생성
+            const heart = document.createElement('div');
+            heart.classList.add('heart');
+            heart.innerHTML = `❤️ <span class="heart-text">${verbText.toUpperCase()}</span>`;
+            
+            // 하트 데이터 설정
+            heart.dataset.isCorrect = isCorrect ? 'true' : 'false';
+            heart.dataset.speed = Math.random() * 2 + 1; // 1 ~ 3 픽셀/프레임 속도
+            // 하트 크기(80px)를 고려하여 X 위치 설정
+            heart.style.left = `${Math.random() * (gameArea.clientWidth - 80)}px`; 
+            
+            // 클릭 이벤트 리스너 설정
+            heart.onclick = () => handleHeartClick(heart);
+
+            gameArea.appendChild(heart);
+        }
+
+        // 하트 클릭 시 점수를 처리하는 함수
+        function handleHeartClick(heart) {
+            if (!isGameRunning) return;
+
+            const isCorrect = heart.dataset.isCorrect === 'true';
+
+            if (isCorrect) {
+                score++;
+                showFeedback("Good Job!", true);
+            } else {
+                score = Math.max(0, score - 1); // 점수가 0점 미만이 되지 않도록 설정
+                showFeedback("Try Again!", false);
+            }
+            
+            scoreElement.textContent = score;
+            heart.remove(); // 클릭된 하트는 제거
+        }
+
+        // 피드백 메시지를 화면에 잠깐 표시하는 함수
+        function showFeedback(message, isPositive) {
+            feedbackMessage.textContent = message;
+            feedbackMessage.style.color = isPositive ? '#ff1493' : '#333';
+            feedbackMessage.style.opacity = 1;
+
+            // 잠시 후 메시지 숨기기
+            setTimeout(() => {
+                feedbackMessage.style.opacity = 0;
+            }, 500);
+        }
+
+        // ------------------ 애니메이션 루프 ------------------
+
+        // 하트 위치를 업데이트하는 애니메이션 루프
+        function animate() {
+            if (!isGameRunning) return;
+
+            const hearts = gameArea.querySelectorAll('.heart');
+            const gameAreaHeight = gameArea.clientHeight;
+
+            hearts.forEach(heart => {
+                let currentTop = parseFloat(heart.style.top) || -100;
+                const speed = parseFloat(heart.dataset.speed);
+                
+                // 새로운 위치 계산
+                let newTop = currentTop + speed;
+                heart.style.top = `${newTop}px`;
+
+                // 하트가 바닥에 도달하면 제거 (틀린 것으로 간주하지 않음, 단순히 화면 정리)
+                if (newTop > gameAreaHeight) {
+                    heart.remove();
+                }
+            });
+
+            // 다음 프레임 요청
+            animationFrameId = requestAnimationFrame(animate);
+        }
+
+        // ------------------ 이벤트 리스너 ------------------
+
+        // '게임 시작' 버튼에 클릭 이벤트 리스너 추가
+        startButton.addEventListener('click', startGame);
+
+        // 윈도우 로드 시 초기 상태 설정
+        window.onload = function() {
+            // 초기 시간 및 점수 설정
+            timeLeftElement.textContent = timeLeft;
+            scoreElement.textContent = score;
+            currentVerbBaseElement.textContent = 'PLAY'; // 중앙 동사 초기 메시지
+            resultMessage.textContent = '버튼을 눌러 게임을 시작하세요! (35초 제한)';
+        };
+    </script>
+</body>
+</html>
